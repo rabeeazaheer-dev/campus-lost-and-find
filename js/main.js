@@ -41,8 +41,6 @@
   window.addEventListener('pageshow', function (event) {
     if (!event.persisted) return;
     document.documentElement.classList.remove('page-leaving', 'page-transition-enter');
-    void document.documentElement.offsetWidth;
-    document.documentElement.classList.add('page-transition-enter');
   });
 
   if (themeToggle) {
@@ -70,7 +68,7 @@
     document.documentElement.classList.add('page-leaving');
     window.setTimeout(function () {
       window.location.assign(destination);
-    }, 180);
+    }, 90);
   }
 
   const navToggle = document.querySelector('.nav-toggle');
@@ -115,8 +113,20 @@
           return sibling.matches(revealSelector);
         });
         const order = siblings.indexOf(element);
-        element.style.setProperty('--reveal-delay', Math.min(order, 4) * 80 + 'ms');
+        element.style.setProperty('--reveal-delay', Math.min(order, 2) * 35 + 'ms');
         revealObserver.observe(element);
+      });
+    }
+
+    function revealVisibleElements() {
+      const viewportWidth = document.documentElement.clientWidth;
+      const viewportHeight = window.innerHeight - 35;
+      document.querySelectorAll('.scroll-reveal:not(.is-revealed)').forEach(function (element) {
+        const bounds = element.getBoundingClientRect();
+        if (bounds.bottom > 0 && bounds.top < viewportHeight &&
+            bounds.right > 0 && bounds.left < viewportWidth) {
+          element.classList.add('is-revealed');
+        }
       });
     }
 
@@ -124,17 +134,21 @@
     observeRevealElements(document.body);
 
     window.addEventListener('pageshow', function (event) {
-      if (!event.persisted) return;
-      document.querySelectorAll('.scroll-reveal').forEach(function (element) {
-        element.classList.remove('is-revealed');
-        revealObserver.observe(element);
-      });
+      if (event.persisted) {
+        document.querySelectorAll('.scroll-reveal').forEach(function (element) {
+          element.classList.remove('is-revealed');
+          revealObserver.unobserve(element);
+          revealObserver.observe(element);
+        });
+      }
+      window.requestAnimationFrame(revealVisibleElements);
     });
 
     const revealMutationObserver = new MutationObserver(function (mutations) {
       mutations.forEach(function (mutation) {
         mutation.addedNodes.forEach(observeRevealElements);
       });
+      window.requestAnimationFrame(revealVisibleElements);
     });
     revealMutationObserver.observe(document.body, { childList: true, subtree: true });
   }

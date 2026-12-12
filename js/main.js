@@ -2,14 +2,17 @@
   'use strict';
 
   const themeToggle = document.querySelector('.theme-toggle');
-  let theme = 'light';
-  try {
-    theme = localStorage.getItem('findit-theme') === 'dark' ? 'dark' : 'light';
-  } catch (error) {
-    console.error('Unable to read the saved FindIt theme preference.', error);
+  function getSavedTheme() {
+    try {
+      return localStorage.getItem('findit-theme') === 'dark' ? 'dark' : 'light';
+    } catch (error) {
+      console.error('Unable to read the saved FindIt theme preference.', error);
+      return 'light';
+    }
   }
-  document.documentElement.dataset.theme = theme;
 
+  let theme = getSavedTheme();
+  document.documentElement.dataset.theme = theme;
   function updateThemeToggle() {
     if (!themeToggle) return;
     const isDark = document.documentElement.dataset.theme === 'dark';
@@ -22,6 +25,18 @@
   }
 
   updateThemeToggle();
+  window.addEventListener('storage', function (event) {
+    if (event.key !== 'findit-theme' && event.key !== null) return;
+    theme = event.newValue === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+    updateThemeToggle();
+  });
+  window.addEventListener('pageshow', function () {
+    theme = getSavedTheme();
+    document.documentElement.dataset.theme = theme;
+    updateThemeToggle();
+  });
+
   if (themeToggle) {
     themeToggle.addEventListener('click', function () {
       theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -50,6 +65,45 @@
         navToggle.setAttribute('aria-label', 'Open navigation menu');
       }
     });
+  }
+
+  const revealSelector = '.section-heading, .stats-intro, .stat, .item-card, .step-card, .features-copy, .feature-list article, .cta-inner, .page-hero-inner, .filter-panel, .form-aside, .form-card, .detail-layout, .auth-decoration, .auth-card, .report-banner-inner';
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const revealObserver = new IntersectionObserver(function (entries, observer) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-revealed');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+
+    function observeRevealElements(root) {
+      const elements = [];
+      if (root.nodeType === 1 && root.matches(revealSelector)) elements.push(root);
+      if (root.querySelectorAll) elements.push.apply(elements, root.querySelectorAll(revealSelector));
+
+      elements.forEach(function (element) {
+        if (element.classList.contains('scroll-reveal')) return;
+        element.classList.add('scroll-reveal');
+
+        const siblings = Array.from(element.parentElement.children).filter(function (sibling) {
+          return sibling.matches(revealSelector);
+        });
+        const order = siblings.indexOf(element);
+        element.style.setProperty('--reveal-delay', Math.min(order, 4) * 80 + 'ms');
+        revealObserver.observe(element);
+      });
+    }
+
+    document.documentElement.classList.add('has-scroll-reveal');
+    observeRevealElements(document.body);
+
+    const revealMutationObserver = new MutationObserver(function (mutations) {
+      mutations.forEach(function (mutation) {
+        mutation.addedNodes.forEach(observeRevealElements);
+      });
+    });
+    revealMutationObserver.observe(document.body, { childList: true, subtree: true });
   }
 
   function escapeHTML(value) {

@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  document.documentElement.classList.add('page-transition-enter');
+
   const themeToggle = document.querySelector('.theme-toggle');
   function getSavedTheme() {
     try {
@@ -36,6 +38,12 @@
     document.documentElement.dataset.theme = theme;
     updateThemeToggle();
   });
+  window.addEventListener('pageshow', function (event) {
+    if (!event.persisted) return;
+    document.documentElement.classList.remove('page-leaving', 'page-transition-enter');
+    void document.documentElement.offsetWidth;
+    document.documentElement.classList.add('page-transition-enter');
+  });
 
   if (themeToggle) {
     themeToggle.addEventListener('click', function () {
@@ -48,6 +56,21 @@
         console.error('Unable to save the FindIt theme preference.', error);
       }
     });
+  }
+
+  function navigateWithTransition(destination) {
+    if (document.documentElement.classList.contains('page-leaving')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.location.assign(destination);
+      return;
+    }
+
+    document.documentElement.classList.remove('page-transition-enter');
+    void document.body.offsetWidth;
+    document.documentElement.classList.add('page-leaving');
+    window.setTimeout(function () {
+      window.location.assign(destination);
+    }, 180);
   }
 
   const navToggle = document.querySelector('.nav-toggle');
@@ -69,11 +92,13 @@
 
   const revealSelector = '.section-heading, .stats-intro, .stat, .item-card, .step-card, .features-copy, .feature-list article, .cta-inner, .page-hero-inner, .filter-panel, .form-aside, .form-card, .detail-layout, .auth-decoration, .auth-card, .report-banner-inner';
   if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const revealObserver = new IntersectionObserver(function (entries, observer) {
+    const revealObserver = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
+        if (!entry.isIntersecting) {
+          entry.target.classList.remove('is-revealed');
+          return;
+        }
         entry.target.classList.add('is-revealed');
-        observer.unobserve(entry.target);
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
 
@@ -98,6 +123,14 @@
     document.documentElement.classList.add('has-scroll-reveal');
     observeRevealElements(document.body);
 
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted) return;
+      document.querySelectorAll('.scroll-reveal').forEach(function (element) {
+        element.classList.remove('is-revealed');
+        revealObserver.observe(element);
+      });
+    });
+
     const revealMutationObserver = new MutationObserver(function (mutations) {
       mutations.forEach(function (mutation) {
         mutation.addedNodes.forEach(observeRevealElements);
@@ -105,6 +138,30 @@
     });
     revealMutationObserver.observe(document.body, { childList: true, subtree: true });
   }
+
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+        link.hasAttribute('download') ||
+        (link.target && link.target.toLowerCase() !== '_self')) return;
+
+    let destination;
+    try {
+      destination = new URL(link.href, window.location.href);
+    } catch (error) {
+      console.error('Unable to prepare the FindIt page transition.', error);
+      return;
+    }
+
+    if (destination.protocol !== window.location.protocol ||
+        (destination.protocol !== 'file:' && destination.origin !== window.location.origin) ||
+        (destination.pathname === window.location.pathname && destination.search === window.location.search) ||
+        document.documentElement.classList.contains('page-leaving')) return;
+
+    event.preventDefault();
+    navigateWithTransition(destination.href);
+  });
 
   function escapeHTML(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
@@ -217,7 +274,7 @@
     }
 
     if (window.location.pathname.endsWith('item-details.html')) {
-      window.location.href = 'browse.html';
+      navigateWithTransition('browse.html');
       return;
     }
     window.dispatchEvent(new Event('findit:reports-updated'));
@@ -239,6 +296,7 @@
     getAllItems: getAllItems,
     isUserReport: isUserReport,
     itemVisual: itemVisual,
-    itemCard: itemCard
+    itemCard: itemCard,
+    navigateWithTransition: navigateWithTransition
   };
 }());

@@ -69,7 +69,7 @@
         console.error('Unable to read FindIt demo account state.', error);
       }
       if (!user || !user.email) {
-        window.location.href = 'login.html?returnTo=' + encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
+        window.FindIt.navigateWithTransition('login.html?returnTo=' + encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search));
         return;
       }
       notice.hidden = false;

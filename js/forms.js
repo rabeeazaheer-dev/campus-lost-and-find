@@ -78,7 +78,7 @@
           preview.hidden = true;
           if (previewUrl) URL.revokeObjectURL(previewUrl);
           previewUrl = '';
-          window.setTimeout(function () { window.location.href = 'browse.html'; }, 1100);
+          window.setTimeout(function () { window.FindIt.navigateWithTransition('browse.html'); }, 1100);
         } catch (error) {
           console.error('Unable to save this FindIt demo report.', error);
           showMessage(message, 'We couldn’t save this report in your browser. Check available storage and try again.', true);
@@ -126,7 +126,7 @@
           return;
         }
         showMessage(message, 'Your demo account is ready! You can now browse and submit claim requests.', false);
-        window.setTimeout(function () { window.location.href = 'browse.html'; }, 1100);
+        window.setTimeout(function () { window.FindIt.navigateWithTransition('browse.html'); }, 1100);
         return;
       }
 
@@ -139,7 +139,7 @@
       }
       showMessage(message, 'You’re signed in for this demo. Welcome to FindIt!', false);
       window.setTimeout(function () {
-        window.location.href = returnTo && !returnTo.includes(':') && !returnTo.startsWith('//') ? returnTo : 'browse.html';
+        window.FindIt.navigateWithTransition(returnTo && !returnTo.includes(':') && !returnTo.startsWith('//') ? returnTo : 'browse.html');
       }, 900);
     });
   });

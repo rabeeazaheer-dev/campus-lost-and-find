@@ -23,16 +23,25 @@
     const removeButton = preview.querySelector('.remove-image');
     let previewUrl = '';
 
+    function clearImagePreview() {
+      preview.hidden = true;
+      previewImage.removeAttribute('src');
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = '';
+    }
+
     fileInput.addEventListener('change', function () {
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
         fileInput.value = '';
+        clearImagePreview();
         showMessage(message, 'Please choose a JPG, PNG, or WebP image.', true);
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
         fileInput.value = '';
+        clearImagePreview();
         showMessage(message, 'That image is larger than 5 MB. Please choose a smaller file.', true);
         return;
       }
@@ -45,10 +54,7 @@
 
     removeButton.addEventListener('click', function () {
       fileInput.value = '';
-      preview.hidden = true;
-      previewImage.removeAttribute('src');
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = '';
+      clearImagePreview();
     });
 
     form.addEventListener('submit', function (event) {
@@ -75,9 +81,7 @@
           localStorage.setItem('findit-reports', JSON.stringify(existing));
           showMessage(message, 'Your ' + newItem.status.toLowerCase() + ' item was posted! Redirecting to the campus board…', false);
           form.reset();
-          preview.hidden = true;
-          if (previewUrl) URL.revokeObjectURL(previewUrl);
-          previewUrl = '';
+          clearImagePreview();
           window.setTimeout(function () { window.FindIt.navigateWithTransition('browse.html'); }, 1100);
         } catch (error) {
           console.error('Unable to save this FindIt demo report.', error);
